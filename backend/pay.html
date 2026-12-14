@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MARGDARSHAN - Secure Payment</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #F8FAFC;
+      margin: 0;
+    }
+
+    .box {
+      background: #FFF;
+      padding: 30px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      max-width: 340px;
+      width: 90%;
+    }
+
+    h2 {
+      color: #0F172A;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: #64748B;
+      font-size: 14px;
+    }
+
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 14px;
+      background: #2563EB;
+      color: #FFF;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="box">
+    <h2>MARGDARSHAN</h2>
+    <p id="info">Payment load ho raha hai...</p>
+    <button id="payBtn" style="display:none;" onclick="startPayment()">Pay Now</button>
+    <button id="goChatBtn" style="display:none; background:#16A34A;" onclick="goToChat()">Open Chat Now →</button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const amount = Number(params.get('amount') || 99);
+    const userNickname = params.get('user') || 'Saathi';
+    const expertId = params.get('expertId') || '1';
+    const expertName = params.get('expertName') || 'Sarathi';
+    const returnUrl = params.get('returnUrl') || 'http://localhost:8081';
+    let finalRedirectUrl = '';
+
+    document.getElementById('info').innerText = `${expertName} ke saath 1-on-1 Session ke liye ₹${amount} pay karein.`;
+    document.getElementById('payBtn').style.display = 'block';
+
+    function goToChat() {
+      if (finalRedirectUrl) window.location.href = finalRedirectUrl;
+    }
+
+    async function startPayment() {
+      const res = await fetch('/api/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount })
+      });
+      const data = await res.json();
+      if (!data.success) return alert('Order create nahi hua. Razorpay keys check karein.');
+
+      const options = {
+        key: data.key,
+        amount: data.order.amount,
+        currency: 'INR',
+        name: 'MARGDARSHAN',
+        description: `Session with ${expertName}`,
+        order_id: data.order.id,
+        handler: async function (response) {
+          const verifyRes = await fetch('/api/verify-payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...response,
+              userNickname,
+              expertId,
+              expertName,
+              amount
+            })
+          });
+          const verifyData = await verifyRes.json();
+          if (verifyData.success) {
+            const cleanBase = returnUrl.replace(/\/\$/, '');
+            finalRedirectUrl = `${cleanBase}/?roomId=${verifyData.booking.roomId}&expertName=${encodeURIComponent(expertName)}`;
+            document.getElementById('info').innerText = '✅ Payment Successful! Chat par redirect ho rahe hain...';
+            document.getElementById('payBtn').style.display = 'none';
+            document.getElementById('goChatBtn').style.display = 'block';
+
+            setTimeout(() => {
+              window.location.href = finalRedirectUrl;
+            }, 800);
+          } else {
+            alert('Payment verify nahi hua.');
+          }
+        },
+        theme: { color: '#2563EB' }
+      };
+
+      const rzp = new Razorpay(options);
+      rzp.open();
+    }
+  </script>
+</body>
+
+</html>

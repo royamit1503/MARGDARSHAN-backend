@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MARGDARSHAN - Sarathi & Admin Panel</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      display: flex;
+      height: 100vh;
+      height: 100dvh;
+      background: #F8FAFC;
+      color: #0F172A;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 340px;
+      background: #FFF;
+      border-right: 1px solid #E2E8F0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .sidebar-header {
+      padding: 16px 20px;
+      background: #2563EB;
+      color: #FFF;
+    }
+
+    .sidebar-header h2 {
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .sidebar-header p {
+      font-size: 12px;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #E2E8F0;
+      background: #F1F5F9;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      background: transparent;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      color: #64748B;
+    }
+
+    .tab-btn.active {
+      background: #FFF;
+      color: #2563EB;
+      border-bottom: 2px solid #2563EB;
+    }
+
+    .list-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .booking-card {
+      padding: 14px;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: 0.2s;
+      background: #FFF;
+    }
+
+    .booking-card:hover,
+    .booking-card.active {
+      border-color: #2563EB;
+      background: #EFF6FF;
+    }
+
+    .booking-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .booking-user {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge.active {
+      background: #DCFCE7;
+      color: #16A34A;
+    }
+
+    .badge.ended {
+      background: #FEE2E2;
+      color: #EF4444;
+    }
+
+    .booking-meta {
+      font-size: 12px;
+      color: #64748B;
+      margin-top: 4px;
+    }
+
+    /* Chat Area */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .chat-header {
+      padding: 14px 18px;
+      background: #FFF;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .chat-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    #chatHeader {
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mobile-back-btn {
+      display: none;
+      background: #EFF6FF;
+      color: #2563EB;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .end-btn {
+      background: #EF4444;
+      color: #FFF;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 12px;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      max-width: 72%;
+      padding: 11px 15px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-wrap: break-word;
+    }
+
+    .msg.expert {
+      align-self: flex-end;
+      background: #2563EB;
+      color: #FFF;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.user {
+      align-self: flex-start;
+      background: #FFF;
+      border: 1px solid #E2E8F0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .input-bar {
+      display: flex;
+      padding: 12px;
+      background: #FFF;
+      border-top: 1px solid #E2E8F0;
+      gap: 8px;
+    }
+
+    .input-bar input {
+      flex: 1;
+      padding: 11px 16px;
+      border: 1px solid #CBD5E1;
+      border-radius: 24px;
+      outline: none;
+      font-size: 16px;
+      min-width: 0;
+    }
+
+    .input-bar button {
+      padding: 11px 20px;
+      background: #2563EB;
+      color: #FFF;
+      border: none;
+      border-radius: 24px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ended-notice {
+      padding: 14px;
+      text-align: center;
+      background: #FEF2F2;
+      color: #EF4444;
+      font-weight: 600;
+      font-size: 13px;
+      display: none;
+    }
+
+    /* Experts Panel */
+    .experts-panel {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .form-card {
+      background: #FFF;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid #E2E8F0;
+      margin-bottom: 20px;
+      max-width: 640px;
+    }
+
+    .form-card h3 {
+      margin-bottom: 14px;
+      font-size: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-grid input,
+    .form-card textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    .form-card textarea {
+      margin-top: 10px;
+      resize: vertical;
+    }
+
+    .add-btn {
+      margin-top: 12px;
+      padding: 12px 20px;
+      background: #0D9488;
+      color: #FFF;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .expert-item {
+      background: #FFF;
+      padding: 14px 16px;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      max-width: 640px;
+    }
+
+    .remove-btn {
+      background: #FEE2E2;
+      color: #EF4444;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* ==================== MOBILE RESPONSIVE ==================== */
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+      }
+
+      /* Default: Show full-width bookings list */
+      .sidebar {
+        width: 100%;
+        flex: 1;
+        border-right: none;
+      }
+
+      .main-area {
+        display: none;
+      }
+
+      .mobile-back-btn {
+        display: inline-block;
+      }
+
+      .msg {
+        max-width: 85%;
+      }
+
+      /* When a chat is opened on mobile */
+      body.mobile-chat-active .sidebar {
+        display: none;
+      }
+
+      body.mobile-chat-active .main-area {
+        display: flex;
+        width: 100%;
+        flex: 1;
+      }
+
+      /* When Experts tab is selected on mobile */
+      body.experts-mode .sidebar {
+        flex: none;
+        height: auto;
+      }
+
+      body.experts-mode .list-box {
+        display: none;
+      }
+
+      body.experts-mode .experts-panel {
+        display: block;
+        width: 100%;
+        flex: 1;
+        padding: 16px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .add-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>MARGDARSHAN</h2>
+      <p>Sarathi & Admin Panel</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabChats" onclick="switchTab('chats')">💬 Live Chats</button>
+      <button class="tab-btn" id="tabExperts" onclick="switchTab('experts')">👨‍⚕️ Experts</button>
+    </div>
+    <div class="list-box" id="bookingList">Loading bookings...</div>
+  </div>
+
+  <!-- CHAT VIEW -->
+  <div class="main-area" id="chatView">
+    <div class="chat-header">
+      <div class="chat-title-wrap">
+        <button class="mobile-back-btn" onclick="closeMobileChat()">← Back</button>
+        <span id="chatHeader">Koi booking select karein chat shuru karne ke liye</span>
+      </div>
+      <button class="end-btn" id="endSessionBtn" onclick="endCurrentSession()">End Session</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="ended-notice" id="endedNotice">Ye session end ho chuka hai (Read-only history)</div>
+    <div class="input-bar" id="inputBar">
+      <input type="text" id="msgInput" placeholder="User ko reply likhein..." />
+      <button onclick="sendReply()">Send</button>
+    </div>
+  </div>
+
+  <!-- MANAGE EXPERTS VIEW -->
+  <div class="experts-panel" id="expertsView">
+    <div class="form-card">
+      <h3>➕ Naya Expert (Sarathi) Add Karein</h3>
+      <div class="form-grid">
+        <input type="text" id="exName" placeholder="Full Name (e.g. Dr. Rahul)" />
+        <input type="text" id="exRole" placeholder="Role (e.g. Psychologist)" />
+        <input type="text" id="exSpec" placeholder="Specialty (e.g. Anxiety, Career)" />
+        <input type="number" id="exPrice" placeholder="Fee ₹ (e.g. 149)" />
+        <input type="text" id="exLang" placeholder="Languages (e.g. Hindi, English)" />
+        <input type="text" id="exExp" placeholder="Experience (e.g. 5+ Years)" />
+      </div>
+      <textarea id="exBio" rows="2" placeholder="Short Bio..."></textarea>
+      <button class="add-btn" onclick="addExpert()">+ Add Expert</button>
+    </div>
+
+    <h3 style="margin-bottom: 12px; font-size: 16px;">Current Verified Experts</h3>
+    <div id="expertsList">Loading experts...</div>
+  </div>
+
+  <script>
+    const socket = io();
+    let currentRoomId = null;
+    let currentExpertName = 'Sarathi';
+    let currentStatus = 'paid';
+
+    function switchTab(tab) {
+      document.body.classList.remove('mobile-chat-active');
+      document.body.classList.toggle('experts-mode', tab === 'experts');
+
+      document.getElementById('tabChats').classList.toggle('active', tab === 'chats');
+      document.getElementById('tabExperts').classList.toggle('active', tab === 'experts');
+
+      if (window.innerWidth > 768) {
+        document.getElementById('chatView').style.display = tab === 'chats' ? 'flex' : 'none';
+        document.getElementById('expertsView').style.display = tab === 'experts' ? 'block' : 'none';
+      } else {
+        document.getElementById('chatView').style.display = '';
+        document.getElementById('expertsView').style.display = tab === 'experts' ? 'block' : 'none';
+      }
+
+      if (tab === 'experts') loadExperts();
+    }
+
+    function closeMobileChat() {
+      document.body.classList.remove('mobile-chat-active');
+    }
+
+    async function loadBookings() {
+      const res = await fetch('/api/bookings');
+      const bookings = await res.json();
+      const list = document.getElementById('bookingList');
+      if (!bookings.length) {
+        list.innerHTML = '<p style="color:#64748B; font-size:13px;">Abhi koi booking nahi hai.</p>';
+        return;
+      }
+      list.innerHTML = bookings.map(b => {
+        const isEnded = b.status === 'ended';
+        return `
+          <div class="booking-card ${b.roomId === currentRoomId ? 'active' : ''}"
+               onclick="openChat('${b.roomId}', '${b.userNickname}', '${b.expertName}', '${b.status}', this)">
+            <div class="booking-top">
+              <span class="booking-user">👤 ${b.userNickname}</span>
+              <span class="badge ${isEnded ? 'ended' : 'active'}">${isEnded ? 'ENDED' : 'ACTIVE'}</span>
+            </div>
+            <div class="booking-meta">Expert: ${b.expertName} • ₹${b.amount}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function openChat(roomId, userNickname, expertName, status, el) {
+      switchTab('chats');
+      document.body.classList.add('mobile-chat-active');
+
+      document.querySelectorAll('.booking-card').forEach(c => c.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      currentRoomId = roomId;
+      currentExpertName = expertName;
+      currentStatus = status;
+
+      document.getElementById('chatHeader').innerText = `${userNickname} (${expertName})`;
+      updateSessionUI(status === 'ended');
+
+      socket.emit('join_room', roomId);
+
+      const res = await fetch(`/api/messages/${roomId}`);
+      const msgs = await res.json();
+      const box = document.getElementById('messages');
+      box.innerHTML = '';
+      msgs.forEach(m => appendMessage(m));
+    }
+
+    function updateSessionUI(isEnded) {
+      document.getElementById('endSessionBtn').style.display = isEnded ? 'none' : 'inline-block';
+      document.getElementById('inputBar').style.display = isEnded ? 'none' : 'flex';
+      document.getElementById('endedNotice').style.display = isEnded ? 'block' : 'none';
+    }
+
+    async function endCurrentSession() {
+      if (!currentRoomId) return;
+      const res = await fetch(`/api/bookings/end/${currentRoomId}`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        currentStatus = 'ended';
+        updateSessionUI(true);
+        loadBookings();
+      } else {
+        alert(data.error || 'Session end nahi hua');
+      }
+    }
+
+    function appendMessage(msg) {
+      const box = document.getElementById('messages');
+      const div = document.createElement('div');
+      const isExpert = msg.sender === currentExpertName;
+      div.className = 'msg ' + (isExpert ? 'expert' : 'user');
+      div.innerText = msg.text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    socket.on('receive_message', (msg) => {
+      if (msg.roomId === currentRoomId) appendMessage(msg);
+    });
+
+    socket.on('session_ended', (data) => {
+      if (data.roomId === currentRoomId) {
+        currentStatus = 'ended';
+        updateSessionUI(true);
+        loadBookings();
+      }
+    });
+
+    function sendReply() {
+      const input = document.getElementById('msgInput');
+      if (!input.value.trim() || !currentRoomId || currentStatus === 'ended') return;
+      socket.emit('send_message', {
+        roomId: currentRoomId,
+        sender: currentExpertName,
+        text: input.value.trim()
+      });
+      input.value = '';
+    }
+
+    document.getElementById('msgInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendReply();
+    });
+
+    async function loadExperts() {
+      const res = await fetch('/api/experts');
+      const experts = await res.json();
+      const box = document.getElementById('expertsList');
+      if (!experts.length) {
+        box.innerHTML = '<p style="color:#64748B; font-size:13px;">Abhi koi custom expert add nahi kiya gaya hai.</p>';
+        return;
+      }
+      box.innerHTML = experts.map(e => `
+        <div class="expert-item">
+          <div>
+            <strong>${e.name}</strong> <span style="color:#2563EB; font-size:13px;">(${e.role})</span>
+            <div style="font-size:12px; color:#64748B; margin-top:4px;">
+              ${e.specialty || ''} • ₹${e.pricePerSession}/session • ${e.languages}
+            </div>
+          </div>
+          <button class="remove-btn" onclick="removeExpert('${e._id}')">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    async function addExpert() {
+      const payload = {
+        name: document.getElementById('exName').value.trim(),
+        role: document.getElementById('exRole').value.trim(),
+        specialty: document.getElementById('exSpec').value.trim(),
+        pricePerSession: document.getElementById('exPrice').value.trim(),
+        languages: document.getElementById('exLang').value.trim(),
+        experience: document.getElementById('exExp').value.trim(),
+        bio: document.getElementById('exBio').value.trim(),
+      };
+      if (!payload.name || !payload.role || !payload.pricePerSession) {
+        return alert('Name, Role aur Fee bharna zaroori hai.');
+      }
+      const res = await fetch('/api/experts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        ['exName', 'exRole', 'exSpec', 'exPrice', 'exLang', 'exExp', 'exBio'].forEach(id => document.getElementById(id).value = '');
+        loadExperts();
+      }
+    }
+
+    async function removeExpert(id) {
+      await fetch(`/api/experts/${id}`, { method: 'DELETE' });
+      loadExperts();
+    }
+
+    loadBookings();
+    setInterval(loadBookings, 5000);
+  </script>
+</body>
+
+</html>
